@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CRUD App</title>
+  <style>
+    /* Basic, modern, responsive styling */
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#9aa6bd;
+      --accent:#6ee7b7;
+      --danger:#ff6b6b;
+      --glass: rgba(255,255,255,0.03);
+      --radius:12px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: linear-gradient(180deg,#071028 0%, #071b2b 100%);
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .app {
+      width:100%;
+      max-width:960px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:16px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      padding:20px;
+      box-sizing:border-box;
+    }
+
+    header {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:14px;
+    }
+    header h1{
+      font-size:20px;
+      margin:0;
+      letter-spacing:0.2px;
+    }
+    header p{margin:0;font-size:13px;color:var(--muted)}
+
+    .controls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    button {
+      background:var(--glass);
+      border:1px solid rgba(255,255,255,0.03);
+      color:inherit;
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:13px;
+    }
+    button.primary{
+      background: linear-gradient(90deg,var(--accent), #3ee8c0);
+      color:#063b2f;
+      font-weight:600;
+      border: none;
+    }
+    button.ghost{
+      background:transparent;
+      border:1px dashed rgba(255,255,255,0.04);
+    }
+
+    main{
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:16px;
+    }
+
+    /* Form */
+    .panel{
+      background:rgba(255,255,255,0.02);
+      padding:12px;
+      border-radius:12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+    form label{ display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+    input[type="text"], textarea, select{
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.03);
+      background:transparent;
+      color:inherit;
+      box-sizing:border-box;
+      font-size:14px;
+    }
+    textarea{min-height:100px; resize:vertical;}
+    .form-row{margin-bottom:12px}
+
+    /* List */
+    .list-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      margin-bottom:8px;
+    }
+    .search {
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .list {
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .item {
+      display:flex;
+      gap:12px;
+      align-items:flex-start;
+      justify-content:space-between;
+      background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+      padding:10px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.02);
+    }
+    .item-left{display:flex;gap:12px;align-items:center;flex:1}
+    .item-title{font-weight:600}
+    .item-meta{font-size:12px;color:var(--muted)}
+    .actions{display:flex;gap:6px}
+
+    .empty{
+      text-align:center;
+      padding:26px 12px;
+      color:var(--muted);
+      border-radius:10px;
+      background:rgba(255,255,255,0.01);
+    }
+
+    footer{
+      margin-top:14px;
+      font-size:13px;
+      color:var(--muted);
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    /* small screens */
+    @media (max-width:900px){
+      main{grid-template-columns:1fr; }
+      .controls{justify-content:flex-end}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-labelledby="app-title">
+    <header>
+      <div>
+        <h1 id="app-title">CRUD APP</h1>
+      </div>
+
+      <div class="controls" aria-hidden="false">
+        <button id="btnNew" class="primary" title="Add new item">+ New item</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Left: Create/Edit form -->
+      <section class="panel" aria-labelledby="formTitle">
+        <h2 id="formTitle" style="margin-top:0;font-size:16px">Add / Edit item</h2>
+        <form id="itemForm" novalidate>
+          <input type="hidden" id="itemId" />
+          <div class="form-row">
+            <input id="title" name="title" type="text" required maxlength="120" placeholder="e.g., Buy groceries" />
+            <div id="titleError" class="muted" style="font-size:12px;display:none">Title is required.</div>
+          </div>
+
+          <div class="form-row">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" maxlength="700" placeholder="Details, notes, phone, etc."></textarea>
+          </div>
+
+          <div class="form-row" style="display:flex;gap:8px;align-items:center">
+            <div style="margin-left:auto;display:flex;gap:8px">
+              <button type="submit" class="primary" id="saveBtn">Save</button>
+              <button type="button" id="cancelBtn" class="ghost">Cancel</button>
+            </div>
+          </div>
+        </form>
+
+        </section>
+
+      <!-- Right: List and search -->
+      <section>
+        <div class="panel">
+
+          <div id="listContainer" class="list" aria-live="polite" aria-relevant="additions removals text"></div>
+          <div id="emptyState" class="empty" hidden>
+            No items yet — add one using the form on the left or click <strong>+ New item</strong>.
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+      </section>
+    </main>
+
+    <footer>
+      <div style="font-size:13px;color:#9aa6bd">create read update delete</div>
+    </footer>
+
+
+
+  </div>
+
+  <script>
+
+    (function(){
+      
+      const STORAGE_KEY = 'crud_app_items_v1';
+
+      
+      const el = {
+        listContainer: document.getElementById('listContainer'),
+        emptyState: document.getElementById('emptyState'),
+        itemForm: document.getElementById('itemForm'),
+        title: document.getElementById('title'),
+        description: document.getElementById('description'),
+        itemId: document.getElementById('itemId'),
+        saveBtn: document.getElementById('saveBtn'),
+        cancelBtn: document.getElementById('cancelBtn'),
+        btnNew: document.getElementById('btnNew'),
+        titleError: document.getElementById('titleError'),
+      };
+
+
+      
+      let items = []; 
+
+     
+      function saveAll(){
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        } catch (err) {
+          console.error('saveAll error', err);
+        }
+      }
+
+      function loadAll(){
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed;
+        } catch (err) {
+          console.error('loadAll parse error', err);
+          return [];
+        }
+      }
+
+      function generateId(){
+        
+        return String(Date.now()) + '-' + Math.floor(Math.random()*900+100);
+      }
+
+
+
+
+      function showEmptyState(){
+        el.emptyState.hidden = items.length > 0;
+      }
+
+      
+      function renderList(){
+        let list = items.slice();
+
+
+        el.listContainer.innerHTML = '';
+
+        if (list.length === 0){
+          showEmptyState();
+          return;
+        }
+
+        showEmptyState(); 
+        list.forEach(item => {
+          const node = document.createElement('div');
+          node.className = 'item';
+          node.setAttribute('data-id', item.id);
+
+          node.innerHTML = `
+            <div class="item-left">
+              <div style="min-width:28px">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 12h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+                </svg>
+              </div>
+              <div style="flex:1">
+                <div class="item-title">${escapeHtml(item.title)}</div>
+                <div class="item-meta">${escapeHtml(item.description || '')}</div>
+              </div>
+            </div>
+
+            <div class="actions" role="group" aria-label="Item actions">
+              <button data-action="edit" title="Edit item">Edit</button>
+              <button data-action="delete" title="Delete item">Delete</button>
+            </div>
+          `;
+
+          
+          const editBtn = node.querySelector('button[data-action="edit"]');
+          const delBtn = node.querySelector('button[data-action="delete"]');
+
+          editBtn.addEventListener('click', () => beginEdit(item.id));
+          delBtn.addEventListener('click', () => confirmDelete(item.id));
+
+          el.listContainer.appendChild(node);
+        });
+      }
+
+    
+
+      function createItem({title, description}){
+        const item = {
+          id: generateId(),
+          title: title.trim(),
+          description: description ? description.trim() : '',
+          createdAt: Date.now()
+        };
+        items.push(item);
+        saveAll(items);
+        renderList();
+        return item;
+      }
+
+      function updateItem(id, data){
+        const idx = items.findIndex(it => it.id === id);
+        if (idx === -1) return null;
+        items[idx] = {...items[idx], ...data};
+        saveAll(items);
+        renderList();
+        return items[idx];
+      }
+
+      function deleteItem(id){
+        const idx = items.findIndex(it => it.id === id);
+        if (idx === -1) return null;
+        items.splice(idx,1);
+        saveAll(items);
+        renderList();
+      }
+
+      function confirmDelete(id){
+        const item = items.find(it => it.id === id);
+        if (!item) return;
+        if (!confirm('Delete "'+item.title+'"?')) return;
+        deleteItem(id);
+      }
+
+      
+      function beginEdit(id){
+        const item = items.find(it => it.id === id);
+        if (!item) return;
+        el.itemId.value = item.id;
+        el.title.value = item.title;
+        el.description.value = item.description || '';
+        el.title.focus();
+        el.saveBtn.textContent = 'Update';
+      }
+
+      function resetForm(){
+        el.itemId.value = '';
+        el.title.value = '';
+        el.description.value = '';
+        el.saveBtn.textContent = 'Save';
+        el.titleError.style.display = 'none';
+      }
+      
+      function escapeHtml(str){
+        if (!str) return '';
+        return String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      }
+
+      
+      el.itemForm.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        
+        const title = el.title.value.trim();
+        if (!title){
+          el.titleError.style.display = 'block';
+          el.title.focus();
+          return;
+        } else {
+          el.titleError.style.display = 'none';
+        }
+        const description = el.description.value.trim();
+
+        const id = el.itemId.value;
+        if (id){
+          updateItem(id, {title, description});
+        } else {
+          createItem({title, description});
+        }
+
+        resetForm();
+      });
+
+      el.cancelBtn.addEventListener('click', (e) => {
+        resetForm();
+        el.title.focus();
+      });
+
+      el.btnNew.addEventListener('click', (e) => {
+        resetForm();
+        el.title.focus();
+      });
+
+
+
+
+      /* ---------- Init ---------- */
+      function init(){
+        items = loadAll();
+        renderList();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
